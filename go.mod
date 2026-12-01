@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	cloud.google.com/go/spanner v1.96.1
 	github.com/google/go-cmp v0.7.0
-	google.golang.org/api v0.315.0
+	google.golang.org/api v0.316.0
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 )
