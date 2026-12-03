@@ -60,6 +60,26 @@ export SPANNER_INSTANCE=my-instance
 export SPANNER_DATABASE=my-database
 ```
 
+### Database role
+
+Pass `--database-role` (or set `SPANNER_DATABASE_ROLE`) to read as a database
+role, for example a
+[fine-grained access control](https://cloud.google.com/spanner/docs/fgac-about)
+role. The flag overrides the environment variable. Without either, the CLI
+connects with no role:
+
+```sh
+spanner-readonly-cli tables --database-role reader
+spanner-readonly-cli query "SELECT 1" --database-role reader
+```
+
+Spanner rejects an unknown role, and a read the role has no privilege for,
+with `code: "PermissionDenied"`:
+
+```json
+{"error":"spanner: code = \"PermissionDenied\", desc = \"Role not found: no_such_role.\", ...","code":"PermissionDenied","retryable":false}
+```
+
 ### Schema and index metadata
 
 `tables` and unfiltered `indexes` include both the default schema and named
