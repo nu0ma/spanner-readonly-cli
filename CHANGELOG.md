@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.4.0](https://github.com/nu0ma/spanner-readonly-cli/compare/v0.3.6...v0.4.0) - 2026-12-03
+
+- feat: add --database-role flag by @nu0ma in https://github.com/nu0ma/spanner-readonly-cli/pull/91
+
 ## [v0.3.6](https://github.com/nu0ma/spanner-readonly-cli/compare/v0.3.5...v0.3.6) - 2026-11-24
 
 - chore(deps): bump google.golang.org/api from 0.302.0 to 0.315.0 by @dependabot[bot] in https://github.com/nu0ma/spanner-readonly-cli/pull/80
