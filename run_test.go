@@ -11,6 +11,7 @@ import (
 
 	"cloud.google.com/go/spanner"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -146,6 +147,46 @@ func TestRunFlagsAfterPositionalArgs(t *testing.T) {
 	}
 	if !strings.Contains(stderr, "SPANNER_INSTANCE") || strings.Contains(stderr, "SPANNER_PROJECT") {
 		t.Fatalf("--project after positional should be honored: %s", stderr)
+	}
+}
+
+func TestSpannerClientConfig(t *testing.T) {
+	cases := []struct {
+		name string
+		req  Config
+		want spanner.ClientConfig
+	}{
+		{
+			name: "Cloud Spanner without a role",
+			req:  Config{},
+			want: spanner.ClientConfig{
+				SessionPoolConfig: spanner.DefaultSessionPoolConfig,
+			},
+		},
+		{
+			name: "Cloud Spanner with a role",
+			req:  Config{DatabaseRole: "reader"},
+			want: spanner.ClientConfig{
+				SessionPoolConfig: spanner.DefaultSessionPoolConfig,
+				DatabaseRole:      "reader",
+			},
+		},
+		{
+			name: "Omni with a role",
+			req:  Config{Endpoint: "localhost:15000", DatabaseRole: "reader"},
+			want: spanner.ClientConfig{
+				IsExperimentalHost: true,
+				DatabaseRole:       "reader",
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := spannerClientConfig(tc.req)
+			if diff := cmp.Diff(tc.want, got, cmpopts.IgnoreUnexported(spanner.SessionPoolConfig{})); diff != "" {
+				t.Fatalf("client config mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 

@@ -35,14 +35,16 @@ Commands:
                       --table <name>       filter by table or schema.table
 
 Connection flags (fall back to environment variables):
-  --project    GCP project ID        (SPANNER_PROJECT)
-  --instance   Spanner instance ID   (SPANNER_INSTANCE)
-  --database   Spanner database ID   (SPANNER_DATABASE)
-  --endpoint   Spanner Omni endpoint (SPANNER_ENDPOINT), e.g. localhost:15000
-               connects without authentication over plaintext gRPC;
-               project and instance are both "default" on Omni
-  --timeout    query timeout up to 10m, e.g. 30s, 2m (default 30s)
-  --max-rows   maximum returned rows (default 100; 0 means unlimited)
+  --project         GCP project ID        (SPANNER_PROJECT)
+  --instance        Spanner instance ID   (SPANNER_INSTANCE)
+  --database        Spanner database ID   (SPANNER_DATABASE)
+  --database-role   Spanner database role (SPANNER_DATABASE_ROLE), e.g. a
+                    fine-grained access control role; reads run as this role
+  --endpoint        Spanner Omni endpoint (SPANNER_ENDPOINT), e.g. localhost:15000
+                    connects without authentication over plaintext gRPC;
+                    project and instance are both "default" on Omni
+  --timeout         query timeout up to 10m, e.g. 30s, 2m (default 30s)
+  --max-rows        maximum returned rows (default 100; 0 means unlimited)
 
 SPANNER_EMULATOR_HOST is honored for local development.
 Output is a single JSON object: {"columns": [...], "rows": [...], "rowCount": N, "truncated": false}
@@ -73,6 +75,7 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 	project := fs.String("project", "", "GCP project ID (SPANNER_PROJECT)")
 	instance := fs.String("instance", "", "Spanner instance ID (SPANNER_INSTANCE)")
 	database := fs.String("database", "", "Spanner database ID (SPANNER_DATABASE)")
+	databaseRole := fs.String("database-role", "", "Spanner database role (SPANNER_DATABASE_ROLE)")
 	endpoint := fs.String("endpoint", "", "Spanner Omni endpoint, e.g. localhost:15000 (SPANNER_ENDPOINT)")
 	timeout := fs.Duration("timeout", defaultTimeout, "query timeout (must be greater than zero and at most 10m)")
 	maxRows := fs.Int("max-rows", defaultMaxRows, "maximum returned rows (0 means unlimited)")
@@ -135,7 +138,7 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 		stmt = indexesStatement(tableFilter)
 	}
 
-	cfg, err := resolveConfig(*project, *instance, *database, *endpoint, getenv)
+	cfg, err := resolveConfig(*project, *instance, *database, *databaseRole, *endpoint, getenv)
 	if err != nil {
 		return writeError(stderr, status.Error(codes.FailedPrecondition, err.Error()))
 	}
@@ -233,11 +236,24 @@ func executeReadOnly(ctx context.Context, cfg Config, stmt spanner.Statement, ma
 // supported in the current Omni preview.
 func newSpannerClient(ctx context.Context, cfg Config) (*spanner.Client, error) {
 	if cfg.Endpoint == "" {
-		return spanner.NewClient(ctx, cfg.DatabasePath())
+		return spanner.NewClientWithConfig(ctx, cfg.DatabasePath(), spannerClientConfig(cfg))
 	}
 	return spanner.NewClientWithConfig(ctx, cfg.DatabasePath(),
-		spanner.ClientConfig{IsExperimentalHost: true},
+		spannerClientConfig(cfg),
 		omniClientOptions(cfg.Endpoint)...)
+}
+
+func spannerClientConfig(cfg Config) spanner.ClientConfig {
+	if cfg.Endpoint == "" {
+		return spanner.ClientConfig{
+			SessionPoolConfig: spanner.DefaultSessionPoolConfig,
+			DatabaseRole:      cfg.DatabaseRole,
+		}
+	}
+	return spanner.ClientConfig{
+		IsExperimentalHost: true,
+		DatabaseRole:       cfg.DatabaseRole,
+	}
 }
 
 func omniClientOptions(endpoint string) []option.ClientOption {
