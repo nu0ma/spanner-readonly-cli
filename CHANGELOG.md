@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.4.1](https://github.com/nu0ma/spanner-readonly-cli/compare/v0.4.0...v0.4.1) - 2026-12-19
+
+- fix: bump Go to 1.27.5 and dependencies by @nu0ma in https://github.com/nu0ma/spanner-readonly-cli/pull/94
+
 ## [v0.4.0](https://github.com/nu0ma/spanner-readonly-cli/compare/v0.3.6...v0.4.0) - 2026-12-03
 
 - feat: add --database-role flag by @nu0ma in https://github.com/nu0ma/spanner-readonly-cli/pull/91
